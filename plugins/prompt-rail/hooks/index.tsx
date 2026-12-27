@@ -381,7 +381,9 @@ type TranscriptIndex = {
 
 // The uuids on the live branch: the chain of parents from the last row. A
 // /rewind leaves the abandoned branch in the file; a /compact boundary starts
-// a new chain whose logicalParentUuid links back to the rows before it.
+// a new chain whose logicalParentUuid links back to the rows before it. An
+// auto-compaction can name a row the engine never wrote to the file; the tail
+// of its preserved segment is then the last row before the boundary.
 const liveBranch = (rows: any[]) => {
   const byId = new Map<string, any>()
   for (const row of rows) byId.set(row.uuid, row)
@@ -389,8 +391,7 @@ const liveBranch = (rows: any[]) => {
   let row = [...rows].reverse().find(candidate => !candidate.isSidechain)
   while (row && !live.has(row.uuid)) {
     live.add(row.uuid)
-    const parent = row.parentUuid ?? row.logicalParentUuid
-    row = typeof parent === 'string' ? byId.get(parent) : undefined
+    row = byId.get(row.parentUuid ?? row.logicalParentUuid) ?? byId.get(row.preservedTailUuid)
   }
   return live
 }
@@ -423,6 +424,7 @@ const parseRow = (line: string): any => {
     uuid: row.uuid,
     parentUuid: row.parentUuid,
     logicalParentUuid: row.logicalParentUuid,
+    preservedTailUuid: row.compactMetadata?.preservedSegment?.tailUuid,
     isSidechain: row.isSidechain,
     type: row.type,
     subtype: row.subtype,

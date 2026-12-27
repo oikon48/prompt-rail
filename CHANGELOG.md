@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed the rail losing every prompt before an auto-compaction whose boundary names a logical parent Claude Code never wrote to the transcript: the rail now goes on from the tail of the boundary's preserved segment, which is the last row before the boundary
+
 ## 0.11.0
 
 - Added a card to the top of the vertical rail: it shows the prompt being read, dim, and hovering a row paints that prompt's card over it, the text folded over up to three rows and a summary of its turn on the row under them, as the horizontal and below rails show on hover (#81). A pane too short for every prompt now keeps a window of rows around the prompt being read, `⋮` marking the rows above and below it, and drops the card when it would leave fewer than three rows
