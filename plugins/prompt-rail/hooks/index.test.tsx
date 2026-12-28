@@ -446,6 +446,23 @@ const COMPACTED = jsonl([
   { type: 'user', uuid: 'p2', message: { role: 'user', content: 'after compact' } },
 ])
 
+// An auto-compaction whose boundary names a logical parent that was never
+// written to the file; its preserved segment still ends at the last row before
+// it.
+const COMPACTED_UNWRITTEN_PARENT = jsonl([
+  { type: 'user', uuid: 'p1', message: { role: 'user', content: 'before compact' } },
+  { type: 'assistant', uuid: 'q1', message: { role: 'assistant', content: [{ type: 'text', text: 'ok' }] } },
+  {
+    type: 'system',
+    uuid: 'b1',
+    parentUuid: null,
+    logicalParentUuid: 'unwritten',
+    subtype: 'compact_boundary',
+    compactMetadata: { trigger: 'auto', preservedSegment: { headUuid: 'p1', anchorUuid: 's1', tailUuid: 'q1' } },
+  },
+  { type: 'user', uuid: 'p2', message: { role: 'user', content: 'after compact' } },
+])
+
 // What the world beneath the plugin holds and counts: the transcript file's
 // text (a test may change it), how often the plugin read it, how often it
 // asked for a redraw of everything it hooks and of the rail alone, the
@@ -1352,6 +1369,12 @@ test('a drawn row from an abandoned branch drops out once the transcript is read
 
 test('prompts before a compaction stay listed', async ($, on) => {
   world(on, {}, COMPACTED)
+  await $.classic.SessionStart({ source: 'resume', session_id: 's1', transcript_path: '/t/s1.jsonl' })
+  expect(await railLabels($)).toEqual(['before compact', 'after compact'])
+})
+
+test('prompts before a compaction stay listed when its logical parent was never written', async ($, on) => {
+  world(on, {}, COMPACTED_UNWRITTEN_PARENT)
   await $.classic.SessionStart({ source: 'resume', session_id: 's1', transcript_path: '/t/s1.jsonl' })
   expect(await railLabels($)).toEqual(['before compact', 'after compact'])
 })
